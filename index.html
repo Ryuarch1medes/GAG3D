@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#58b947">
+<title>grow_a_garden_3d</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="labels"></div>
+
+<div id="start">
+  <div class="card startcard">
+    <h1>🌱 grow_a_garden_3d</h1>
+    <div id="netStatus" class="status">Menghubungkan ke server…</div>
+    <div class="row">
+      <input id="name" maxlength="16" placeholder="Nama petani" autocomplete="off">
+    </div>
+    <div class="row lookrow">
+      <button id="lookShirt" class="btn alt">👕 Baju</button>
+      <button id="lookSkin" class="btn alt">🙂 Kulit</button>
+      <button id="lookHat" class="btn alt">🎩 Caping</button>
+    </div>
+    <div class="subtitle">Pilih peta untuk mulai</div>
+    <div id="maps"></div>
+    <div class="row">
+      <button id="retry" class="btn alt">🔄 Sambung ulang</button>
+      <button id="offlineBtn" class="btn alt">📴 Paksa offline</button>
+      <button id="startSettings" class="btn alt">⚙️ Pengaturan</button>
+    </div>
+  </div>
+</div>
+
+<div id="hud" class="hidden">
+  <div id="topbar">
+    <div class="chip" id="coins">🪙 0</div>
+    <div class="chip meter"><span>🎒</span><div class="bar"><i id="tankBar"></i></div><b id="tankText">0</b></div>
+    <div class="chip meter"><span>🪣</span><div class="bar"><i id="tandonBar"></i></div><b id="tandonText">0</b></div>
+    <div class="chip" id="mode">…</div>
+  </div>
+  <div id="menu">
+    <button class="round hidden" id="adminBtn" data-panel="admin" title="Admin">👑</button>
+    <button class="round" data-panel="bag" title="Tas">🎒</button>
+    <button class="round" data-panel="players" title="Pemain">👥</button>
+    <button class="round" data-panel="chat" title="Chat">💬</button>
+    <button class="round" data-panel="help" title="Bantuan">❓</button>
+    <button class="round" data-panel="settings" title="Pengaturan">⚙️</button>
+  </div>
+  <canvas id="minimap" width="150" height="150"></canvas>
+  <div id="travel">
+    <button class="btn small" data-go="home">🏡 Kebun</button>
+    <button class="btn small" data-go="market">🏪 Pasar</button>
+    <button class="btn small" data-go="lake">💧 Danau</button>
+  </div>
+  <div id="eventbar"></div>
+  <div id="chatlog"></div>
+  <div id="joystick"><i></i></div>
+  <div id="actions"></div>
+  <div id="hint"></div>
+  <div id="hotbar"></div>
+</div>
+
+<div id="toasts"></div>
+<div id="modal" class="hidden">
+  <div class="card panel">
+    <div class="panelhead"><h2 id="panelTitle"></h2><button id="panelClose" class="round">✖</button></div>
+    <div id="panelBody"></div>
+  </div>
+</div>
+
+<script src="shared.js"></script>
+<script src="engine.js"></script>
+<script src="models.js"></script>
+<script src="client.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
