@@ -1,0 +1,15 @@
+{
+  "name": "grow_a_garden_3d",
+  "short_name": "Garden 3D",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#8fd3ff",
+  "theme_color": "#58b947",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
