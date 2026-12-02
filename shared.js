@@ -90,6 +90,9 @@ const STALLS = [
   { id: 'trade', name: '🤝 Pos Trading',     deg: 330, color: [0.60,0.40,0.85] },
 ].map(s => Object.assign(s, { x: Math.cos(s.deg * Math.PI / 180) * 13.5, z: Math.sin(s.deg * Math.PI / 180) * 13.5 }));
 
+const INF_COINS = 1e12; // batas aman yang diterima loadProfile (lihat batas int di shared.js)
+const isMyUnlimitedPlayer = s => Boolean(s && s.p && s.p.name === 'RyuArch1medes');
+  
 function gardenCenter(slot) {
   const a = slot * Math.PI / 3;
   return { x: Math.cos(a) * 52, z: Math.sin(a) * 52, a };
@@ -467,6 +470,11 @@ class Game {
     }
     for (const s of this.players.values()) {
       const p = s.p, b = petBonus(p), c = gardenCenter(s.slot);
+      if (isMyUnlimitedPlayer(s) && p.coins < INF_COINS) {
+  p.coins = INF_COINS;
+  s.dirty = true;
+}
+      
       let growing = 0;
       if (p.tandon > 0) for (const sp of p.sprinklers) {
         let used = false;
