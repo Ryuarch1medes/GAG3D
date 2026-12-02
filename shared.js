@@ -90,9 +90,6 @@ const STALLS = [
   { id: 'trade', name: '🤝 Pos Trading',     deg: 330, color: [0.60,0.40,0.85] },
 ].map(s => Object.assign(s, { x: Math.cos(s.deg * Math.PI / 180) * 13.5, z: Math.sin(s.deg * Math.PI / 180) * 13.5 }));
 
-const INF_COINS = 1e12;
-const isMyUnlimitedPlayer = s => Boolean(s && s.p && s.p.name === 'RyuArch1medes');
-
 function gardenCenter(slot) {
   const a = slot * Math.PI / 3;
   return { x: Math.cos(a) * 52, z: Math.sin(a) * 52, a };
@@ -406,10 +403,6 @@ class Game {
     const s = this.players.get(pid);
     if (!s || !m || !has(ACTIONS, m.a)) return;
     const err = ACTIONS[m.a].call(this, s, m);
-    if (isMyUnlimitedPlayer(s) && s.p.coins < INF_COINS) {
-      s.p.coins = INF_COINS;
-      s.dirty = true;
-    }
     if (typeof err === 'string' && err) this.toast(pid, err, 'bad');
   }
 
@@ -474,10 +467,6 @@ class Game {
     }
     for (const s of this.players.values()) {
       const p = s.p, b = petBonus(p), c = gardenCenter(s.slot);
-      if (isMyUnlimitedPlayer(s) && p.coins < INF_COINS) {
-        p.coins = INF_COINS;
-        s.dirty = true;
-      }
       let growing = 0;
       if (p.tandon > 0) for (const sp of p.sprinklers) {
         let used = false;
@@ -857,10 +846,3 @@ const GAG = { SPOTS, WHEEL, SPINS, SPIN_TIME, POTIONS, RANKS, fruitName, potionC
 if (typeof module !== 'undefined' && module.exports) module.exports = GAG;
 else root.GAG = GAG;
 })(this);
-```[cite: 5]
-
-### Langkah Setelah Mengganti `shared.js`
-1. Pastikan di menu awal game kamu masuk menggunakan nama karakter persis **`RyuArch1medes`** (maksimal 16 karakter)[cite: 3, 5].
-2. *Push* perubahan ke GitHub / *redeploy* ke Vercel agar mode offline di browser dan logika server ikut memakai aturan yang baru[cite: 1, 5, 11, 14].
-
-Apakah kamu ingin sekalian kode lengkap `ui.js` yang sudah memakai `<input type="number">` untuk menu *trade*[cite: 7, 16]?
