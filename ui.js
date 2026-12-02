@@ -191,18 +191,26 @@ let confirmFn = null, confirmText = '';
 let fsel = { kind: 'fruit', uids: [] };
 App.confirm = (text, fn) => { confirmText = text; confirmFn = fn; App.openPanel('confirm'); };
 
-const STATIC = { chat: 1, settings: 1, help: 1 };
+const STATIC = { chat: 1, settings: 1, help: 1, trade: 1 };
 App.refresh = () => {
   if (!panel) return;
   const v = VIEWS[panel];
   if (!v) return;
-  if (STATIC[panel] && body._h === 'static:' + panel) return;
+  if (STATIC[panel] && body._h === 'static:' + panel) {
+    if (panel === 'trade') syncTradeStatus();
+    return;
+  }
   const me = App.me();
   if (!me && !['settings', 'help'].includes(panel)) return closePanel(true);
   const [title, content] = v(me && me.p, me);
   $('panelTitle').textContent = title;
-  if (STATIC[panel]) { body._h = 'static:' + panel; body.innerHTML = content; if (panel === 'settings') bindSettings(); if (panel === 'chat') bindChat(); }
-  else html(body, content);
+  if (STATIC[panel]) {
+    body._h = 'static:' + panel;
+    body.innerHTML = content;
+    if (panel === 'settings') bindSettings();
+    if (panel === 'chat') bindChat();
+    if (panel === 'trade') bindTrade();
+  } else html(body, content);
 };
 
 const fruitGroups = p => {
@@ -374,31 +382,92 @@ const VIEWS = {
 
 function tradeView(p) {
   const t = App.trade, mine = t.ids.indexOf(App.pid), other = App.players.get(t.ids[1 - mine]);
-  const row = (ico, name, have, used, key) => item(ico, name, 'Ditawarkan ' + used + ' / ' + have, btn('−', 'tr', key + ':-1', 'alt', !used) + btn('+', 'tr', key + ':1', '', used >= have));
-  let h = '<div class="grid2"><div class="offer' + (t.ok[mine] ? ' ok' : '') + '"><b>Tawaranmu ' + (t.ok[mine] ? '✅' : '') + '</b>' + offerHtml(t.offers[mine]) + '</div>' +
+  const numInput = (ico, title, sub, have, val, spec) =>
+    '<div class="item"><div class="ico">' + ico + '</div><div class="info"><b>' + title + '</b>' + sub +
+    '</div><div class="btns"><input type="number" class="tr-num" data-tr="' + esc(spec) + '" min="0" max="' + have +
+    '" step="1" value="' + val + '" style="width:110px;text-align:right;padding:5px 8px"></div></div>';
+
+  let h = '<div id="tradeBoxes" class="grid2">' +
+    '<div class="offer' + (t.ok[mine] ? ' ok' : '') + '"><b>Tawaranmu ' + (t.ok[mine] ? '✅' : '') + '</b>' + offerHtml(t.offers[mine]) + '</div>' +
     '<div class="offer' + (t.ok[1 - mine] ? ' ok' : '') + '"><b>' + esc(other ? other.p.name : '?') + ' ' + (t.ok[1 - mine] ? '✅' : '') + '</b>' + offerHtml(t.offers[1 - mine]) + '</div></div>' +
-    '<div class="row">' + btn('✔ Setuju', 'tradeOk') + btn('✖ Batal', 'tradeCancel', '', 'warn') + '</div><p>Setiap perubahan membatalkan persetujuan. Periksa lagi sebelum setuju.</p>';
-  h += item('🪙', 'Koin: ' + draft.coins, 'Punya ' + p.coins, [-1000, -100, 100, 1000].map(n => btn((n > 0 ? '+' : '') + n, 'tr', 'coins::' + n, n > 0 ? '' : 'alt')).join(''));
-  for (const k in G.PLANTS) if (p.seeds[k] > 0) h += row(G.PLANTS[k].icon, 'Bibit ' + G.PLANTS[k].name, p.seeds[k], draft.seeds[k] || 0, 'seeds:' + k);
-  for (const k in G.ITEMS) if (p.items[k] > 0) h += row(G.ITEMS[k].icon, G.ITEMS[k].name, p.items[k], draft.items[k] || 0, 'items:' + k);
+    '<div class="row">' + btn('✔ Setuju', 'tradeOk') + btn('✖ Batal', 'tradeCancel', '', 'warn') + '</div>' +
+    '<p>Ketik jumlah lalu tekan Enter / keluar kolom. Setiap perubahan membatalkan persetujuan.</p>';
+
+  h += numInput('🪙', 'Koin', 'Punya ' + fmt(p.coins) + ' (' + p.coins + ')', p.coins, draft.coins, 'coins:');
+  for (const k in G.PLANTS) if (p.seeds[k] > 0)
+    h += numInput(G.PLANTS[k].icon, 'Bibit ' + G.PLANTS[k].name, 'Maks ' + p.seeds[k], p.seeds[k], draft.seeds[k] || 0, 'seeds:' + k);
+  for (const k in G.ITEMS) if (p.items[k] > 0)
+    h += numInput(G.ITEMS[k].icon, G.ITEMS[k].name, 'Maks ' + p.items[k], p.items[k], draft.items[k] || 0, 'items:' + k);
+
   const groups = {};
   for (const f of p.fruits) (groups[f.id + '|' + f.m] || (groups[f.id + '|' + f.m] = [])).push(f.uid);
-  for (const k in groups) { const [id, m] = k.split('|'); h += row(G.PLANTS[id].icon, (m ? G.MUT[m].name + ' ' : '') + G.PLANTS[id].name, groups[k].length, groups[k].filter(u => draft.fruits.includes(u)).length, 'fruit:' + k); }
-  for (const q of p.pets) h += item(G.PETS[q.id].icon, G.PETS[q.id].name + tag(G.PETS[q.id].rarity), '', btn(draft.pets.includes(q.uid) ? 'Batal tawar' : 'Tawarkan', 'tr', 'pet:' + q.uid, draft.pets.includes(q.uid) ? 'warn' : ''));
+  for (const k in groups) {
+    const [id, m] = k.split('|');
+    const used = groups[k].filter(u => draft.fruits.includes(u)).length;
+    h += numInput(G.PLANTS[id].icon, (m ? G.MUT[m].name + ' ' : '') + G.PLANTS[id].name, 'Maks ' + groups[k].length, groups[k].length, used, 'fruit:' + k);
+  }
+
+  for (const q of p.pets)
+    h += item(G.PETS[q.id].icon, G.PETS[q.id].name + tag(G.PETS[q.id].rarity), '',
+      btn(draft.pets.includes(q.uid) ? 'Batal tawar' : 'Tawarkan', 'tr', 'pet:' + q.uid, draft.pets.includes(q.uid) ? 'warn' : ''));
   return ['🤝 Trading', h];
 }
-function editOffer(spec) {
-  const p = App.me().p, [type, key, n] = spec.split(':');
-  const d = Number(type === 'pet' ? 0 : n);
-  if (type === 'coins') draft.coins = Math.max(0, Math.min(p.coins, draft.coins + d));
-  else if (type === 'seeds' || type === 'items') draft[type][key] = Math.max(0, Math.min(p[type][key] || 0, (draft[type][key] || 0) + d));
-  else if (type === 'pet') { const u = +key; draft.pets = draft.pets.includes(u) ? draft.pets.filter(x => x !== u) : draft.pets.concat(u); }
-  else if (type === 'fruit') {
-    const [id, m] = key.split('|'), all = p.fruits.filter(f => f.id === id && f.m === m).map(f => f.uid);
-    if (d > 0) { const u = all.find(x => !draft.fruits.includes(x)); if (u !== undefined) draft.fruits.push(u); }
-    else { const u = all.find(x => draft.fruits.includes(x)); draft.fruits = draft.fruits.filter(x => x !== u); }
+
+function syncTradeStatus() {
+  const t = App.trade, box = $('tradeBoxes');
+  if (!t || !box) return;
+  const mine = t.ids.indexOf(App.pid), other = App.players.get(t.ids[1 - mine]);
+  box.innerHTML =
+    '<div class="offer' + (t.ok[mine] ? ' ok' : '') + '"><b>Tawaranmu ' + (t.ok[mine] ? '✅' : '') + '</b>' + offerHtml(t.offers[mine]) + '</div>' +
+    '<div class="offer' + (t.ok[1 - mine] ? ' ok' : '') + '"><b>' + esc(other ? other.p.name : '?') + ' ' + (t.ok[1 - mine] ? '✅' : '') + '</b>' + offerHtml(t.offers[1 - mine]) + '</div>';
+}
+
+function setOfferExact(spec, rawVal) {
+  const me = App.me();
+  if (!me || !draft) return;
+  const p = me.p, [type, key] = spec.split(':');
+  const clean = Math.max(0, Math.floor(Number(rawVal) || 0));
+
+  if (type === 'coins') {
+    draft.coins = Math.min(p.coins, clean);
+  } else if (type === 'seeds' || type === 'items') {
+    const maxHave = p[type][key] || 0;
+    draft[type][key] = Math.min(maxHave, clean);
+  } else if (type === 'fruit') {
+    const [id, m] = key.split('|');
+    const all = p.fruits.filter(f => f.id === id && f.m === m).map(f => f.uid);
+    const target = Math.min(all.length, clean);
+    const others = draft.fruits.filter(u => !all.includes(u));
+    draft.fruits = others.concat(all.slice(0, target));
   }
   App.act('tradeOffer', { offer: draft });
+}
+
+function editOffer(spec) {
+  const me = App.me();
+  if (!me || !draft) return;
+  const p = me.p, [type, key] = spec.split(':');
+  if (type === 'pet') {
+    const u = +key;
+    draft.pets = draft.pets.includes(u) ? draft.pets.filter(x => x !== u) : draft.pets.concat(u);
+    App.act('tradeOffer', { offer: draft });
+  }
+}
+
+function bindTrade() {
+  const applyInput = inp => {
+    const max = Number(inp.max);
+    let v = Math.max(0, Math.floor(Number(inp.value) || 0));
+    if (Number.isFinite(max)) v = Math.min(max, v);
+    inp.value = v;
+    setOfferExact(inp.dataset.tr, v);
+  };
+  body.querySelectorAll('.tr-num').forEach(inp => {
+    inp.addEventListener('change', () => applyInput(inp));
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); applyInput(inp); inp.blur(); }
+    });
+  });
 }
 
 const ACT = {
