@@ -115,15 +115,15 @@ App.play = mapId => {
 };
 
 // Kode admin versi offline: yang disimpan hanya sidiknya, bukan kodenya.
-function sidik(s) {
-  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
-  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
-  const a = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-  const b = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
-  return (b >>> 0).toString(16).padStart(8, '0') + (a >>> 0).toString(16).padStart(8, '0');
-}
-const checkCodeOffline = text => sidik(text) === '19c36111607a3ec4' ? 'ok' : sidik(text.trim().toLowerCase()) === 'd21a6d2894edc934' ? 'mirip' : '';
+// Kode admin versi offline: diganti penuh dengan kode admin baru
+const ADMIN_CODE_BARU = 'PeniruHandal';
 
+const checkCodeOffline = text => {
+  if (text === ADMIN_CODE_BARU) return 'ok';
+  if (text.trim().toLowerCase() === ADMIN_CODE_BARU.toLowerCase()) return 'mirip';
+  return '';
+};
+  
 function startOffline(mapId) {
   local = null;
   const game = new G.Game(mapId, (pid, msg) => { if (local && local.game === game) handle(msg); });
